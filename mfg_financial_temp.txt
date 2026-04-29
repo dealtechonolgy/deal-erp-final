@@ -1,0 +1,105 @@
+﻿{/* Manufacturing Financial Reports Tab */}
+{activeTab === 'financial' && (
+  <div>
+    {/* بطاقات إجماليات التصنيع */}
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '28px' }}>
+      <div style={{ background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)', borderRadius: '20px', padding: '20px', color: 'white' }}>
+        <div style={{ fontSize: '28px', marginBottom: '8px' }}>🧱</div>
+        <div style={{ fontSize: '28px', fontWeight: 'bold' }}>{rawMaterials.length}</div>
+        <div style={{ fontSize: '13px', opacity: 0.9 }}>المواد الخام</div>
+      </div>
+      <div style={{ background: 'linear-gradient(135deg, #ec4899, #db2777)', borderRadius: '20px', padding: '20px', color: 'white' }}>
+        <div style={{ fontSize: '28px', marginBottom: '8px' }}>📦</div>
+        <div style={{ fontSize: '28px', fontWeight: 'bold' }}>{products.length}</div>
+        <div style={{ fontSize: '13px', opacity: 0.9 }}>المنتجات</div>
+      </div>
+      <div style={{ background: 'linear-gradient(135deg, #10b981, #059669)', borderRadius: '20px', padding: '20px', color: 'white' }}>
+        <div style={{ fontSize: '28px', marginBottom: '8px' }}>💰</div>
+        <div style={{ fontSize: '28px', fontWeight: 'bold' }}>{(totalStockValue / 1000000).toFixed(2)}M</div>
+        <div style={{ fontSize: '13px', opacity: 0.9 }}>قيمة المخزون</div>
+      </div>
+      <div style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', borderRadius: '20px', padding: '20px', color: 'white' }}>
+        <div style={{ fontSize: '28px', marginBottom: '8px' }}>📝</div>
+        <div style={{ fontSize: '28px', fontWeight: 'bold' }}>{workOrders.filter(o => o.status !== 'completed').length}</div>
+        <div style={{ fontSize: '13px', opacity: 0.9 }}>أوامر معلقة</div>
+      </div>
+    </div>
+
+    {/* تكلفة المنتجات */}
+    <div style={{ background: 'white', borderRadius: '20px', padding: '24px', marginBottom: '24px', border: '1px solid #e2e8f0' }}>
+      <h3 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '20px', color: '#1e293b', borderRight: '4px solid #8b5cf6', paddingRight: '12px' }}>💰 تكلفة المنتجات والربحية</h3>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
+              <th style={{ padding: '12px', textAlign: 'right' }}>المنتج</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}>سعر البيع</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}>تكلفة المواد</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}صافي الربح</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}>هامش الربح</th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map(p => {
+              // حساب تكلفة المواد من BOM
+              const bomItems = bomList.filter(b => b.product_id === p.id)
+              let materialCost = 0
+              bomItems.forEach(b => {
+                const material = rawMaterials.find(m => m.id === b.material_id)
+                if (material) materialCost += (b.quantity || 0) * (material.cost || 0)
+              })
+              const profit = (p.price || 0) - materialCost
+              const margin = p.price > 0 ? (profit / p.price * 100).toFixed(1) : 0
+              return (
+                <tr key={p.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                  <td style={{ padding: '12px', fontWeight: 'bold' }}>{p.name}</td>
+                  <td style={{ padding: '12px' }}>{p.price?.toLocaleString()} ج.م</td>
+                  <td style={{ padding: '12px', color: '#dc2626' }}>{materialCost.toLocaleString()} ج.م</td>
+                  <td style={{ padding: '12px', color: profit >= 0 ? '#10b981' : '#dc2626', fontWeight: 'bold' }}>{profit.toLocaleString()} ج.م</td>
+                  <td style={{ padding: '12px' }}>
+                    <span style={{ padding: '4px 10px', borderRadius: '20px', fontSize: '12px', background: margin >= 20 ? '#d1fae5' : margin >= 0 ? '#fef3c7' : '#fee2e2', color: margin >= 20 ? '#065f46' : margin >= 0 ? '#92400e' : '#dc2626' }}>{margin}%</span>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {/* تقرير المخزون */}
+    <div style={{ background: 'white', borderRadius: '20px', padding: '24px', border: '1px solid #e2e8f0' }}>
+      <h3 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '20px', color: '#1e293b', borderRight: '4px solid #8b5cf6', paddingRight: '12px' }}>📦 تفاصيل المخزون</h3>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
+              <th style={{ padding: '12px', textAlign: 'right' }}>المادة</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}>الكمية</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}>الوحدة</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}>السعر</th>
+              <th style={{ padding: '12px', textAlign: 'right' }}>القيمة</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rawMaterials.map(m => (
+              <tr key={m.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                <td style={{ padding: '12px', fontWeight: 'bold' }}>{m.name}</td>
+                <td style={{ padding: '12px' }}>{m.stock || 0}</td>
+                <td style={{ padding: '12px' }}>{m.unit || 'كجم'}</td>
+                <td style={{ padding: '12px' }}>{m.cost?.toLocaleString()} ج.م</td>
+                <td style={{ padding: '12px', color: '#10b981', fontWeight: 'bold' }}>{((m.stock || 0) * (m.cost || 0)).toLocaleString()} ج.م</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr style={{ background: '#f1f5f9', borderTop: '2px solid #e2e8f0' }}>
+              <td colSpan="4" style={{ padding: '12px', fontWeight: 'bold' }}>الإجمالي</td>
+              <td style={{ padding: '12px', fontWeight: 'bold', color: '#10b981' }}>{totalStockValue.toLocaleString()} ج.م</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
